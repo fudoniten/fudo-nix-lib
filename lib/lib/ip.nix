@@ -15,8 +15,6 @@ let
 
   rightPadBits = int: bits: bitOr int (generateNBits bits);
 
-  reverseIpv4 = ip: concatStringsSep "." (reverseList (splitString "." ip));
-
   intToBinaryList = int:
     let
       helper = int: cur:
@@ -56,10 +54,6 @@ in rec {
   networkMaxIp = network:
     intToIpv4 (rightPadBits (ipv4ToInt (getNetworkBase network))
       (32 - (getNetworkMask network)));
-
-  # To avoid broadcast IP...
-  networkMaxButOneIp = network:
-    intToIpv4 ((ipv4ToInt (networkMaxIp network)) - 1);
 
   ipv4OnNetwork = ip: network:
     let

@@ -13,7 +13,7 @@ found by searching those repos. The removals were checked by evaluating the
 module set against the real fudo-entities data, but only the full eval on
 forge covers every host.
 
-## Removed (2026-11)
+## Removed (2026-11, 2026-12)
 
 | What | Why |
 |---|---|
@@ -30,6 +30,9 @@ forge covers every host.
 | Inventory schema (`instance.nix`, `domains`, `hosts`, `sites`, `zones`, `nebula`, `nexus`, `users`, `types/`) | Moved, not deleted: the inventory schema to fudo-entities `schema/`; `instance.*` and the users schema to nixos-config; the per-host behaviour in `hosts.nix`/`sites.nix` to nixos-config `system/inventory.nix`. |
 | `lib/fudo/acme-certs.nix` (`fudo.acme`) | Nothing set `host-domains`. Its unconditional `allowedTCPPorts = [ 80 443 ]` on every host is replaced in nixos-config by opening them wherever nginx runs (`system/common.nix`). |
 | `lib/fudo/password.nix` (`fudo.password`) | No file generators. Nexus waited on its `fudo-passwords.target` only in the legacy build-seed password path, which nixos-config removed. |
+| `pkgs.lib.fs` (`lib/lib/filesystem.nix`) | No callers. fudo-entities carries its own `import-by-basename` in `fs.nix`. |
+| `pkgs.lib.ip.networkMaxButOneIp`, `reverseIpv4` | No callers (`reverseIpv4` wasn't even exported). |
+| `pkgs.lib.passwd.hash-ldap-passwd`, `bcrypt-passwd`, `random-passwd-file` | No callers. The two hashers also read the plaintext password into a derivation's build script, so it landed in the store. |
 | `fudo.domains.<d>.postgresql-server`, `chat-server`, `wireguard.*` | Never read. `postgresql-server` was dropped from fudo-entities in #34; `wireguard` went with `vpn.nix`. |
 
 Earlier removals (mail stack, `vpn.nix`, `hosts/local-network.nix`,
@@ -67,10 +70,9 @@ Earlier removals (mail stack, `vpn.nix`, `hosts/local-network.nix`,
 
 | Library | Called from outside this repo | Not called anywhere |
 |---|---|---|
-| `fs` | `import-by-basename` (fudo-entities) | `matches-ext`, `get-ext`, `hostname-from-file`, `ext-files`, `basename-to-file-map`, `list-nix-files` |
-| `ip` | `maskFromV32Network`, `networkMinIp`, `networkMaxIp`, `ipv4OnNetwork`, `getNetworkMask`, `getNetworkBase` (nixos-config, authoritative-dns-module) | `networkMaxButOneIp`, `reverseIpv4`, plus helpers only used internally |
+| `ip` | `maskFromV32Network`, `networkMinIp`, `networkMaxIp`, `ipv4OnNetwork`, `getNetworkMask`, `getNetworkBase` (nixos-config, authoritative-dns-module) | — (unused helpers removed 2026-12) |
 | `network` | `generate-mac-address` (nixos-config: fimbria, legatus) | — (the unused host lookups were removed 2026-11) |
-| `passwd` | `stablerandom-passwd-file` (nix-mail-server, authentik and nextcloud containers) | `hash-ldap-passwd`, `bcrypt-passwd`, `generate-random-passwd`, `random-passwd-file` |
+| `passwd` | `stablerandom-passwd-file` (nix-mail-server, authentik, nextcloud and teslamate containers) | — (unused helpers removed 2026-12) |
 
 These are pure and have no module dependencies, so they can move as one small
 public flake. The `passwd` helpers derive passwords from `build-seed` and go

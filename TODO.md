@@ -55,7 +55,7 @@ Earlier removals (mail stack, `vpn.nix`, `hosts/local-network.nix`,
 | `secure-dns-proxy.nix` | legatus | nixos-config, or merge with adguard into one DNS-proxy flake. |
 | `system-networking.nix` (`fudo.system.hostfile-entries`) | `services/local-network/gateway.nix`, `profiles/host/ssh.nix` | nixos-config. |
 | `prometheus.nix`, `node-exporter.nix` (`fudo.metrics.*`) | nixos-config `services/metrics.nix`, `profiles/common.nix` | nixos-config `services/metrics.nix`, which is already their only driver. |
-| `webmail.nix` + `include/rainloop.nix` | fudo.org (`webmail.fudo.org` on france) | Retire if webmail is no longer wanted; otherwise nixos-config or the mail-server flake. |
+| `webmail.nix` + `include/snappymail.nix` | fudo.org (`webmail.fudo.org` on france) | Retire if webmail is no longer wanted; otherwise nixos-config or the mail-server flake. |
 | `minecraft-server.nix` (`fudo.minecraft-server`) | nostromo | Fold into `minecraft-server-multi.nix` and move both to a minecraft flake or nixos-config. |
 | `minecraft-server-multi.nix` (`fudo.services.minecraft.server`) | arx | Same as above. |
 | `slynk.nix` | atom, system7 | fudo-nix-home (it's a dev tool) or nixos-config. |

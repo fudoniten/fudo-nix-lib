@@ -1,10 +1,10 @@
-lib: site: config: version:
+lib: site: config:
 with lib;
 let
   db-config = optionalString (config.database != null)
     ''
       type = "${config.database.type}"
-      pdo_dsn = "${config.database.type}:host=${config.database.hostname};port=${toString config.database.port};dbname=${config.database.name}"
+      pdo_dsn = "host=${config.database.hostname};port=${toString config.database.port};dbname=${config.database.name}"
       pdo_user = "${config.database.user}"
       pdo_password = "${fileContents config.database.password-file}"
     '';
@@ -27,7 +27,6 @@ in ''
 
   [interface]
   show_attachment_thumbnail = On
-  new_move_to_folder_button = On
 
   [branding]
 
@@ -40,28 +39,20 @@ in ''
 
   [security]
   csrf_protection = On
-  custom_server_signature = "RainLoop"
-  x_frame_options_header = ""
+  custom_server_signature = "SnappyMail"
   openpgp = On
-
-  admin_login = "admin"
-  admin_password = ""
   allow_admin_panel = Off
-  allow_two_factor_auth = On
-  force_two_factor_auth = Off
   hide_x_mailer_header = Off
-  admin_panel_host = ""
-  admin_panel_key = "admin"
   content_security_policy = ""
-  core_install_access_domain = ""
+
+  [admin_panel]
+  enabled = Off
 
   [login]
   default_domain = "${config.domain}"
   allow_languages_on_login = On
   determine_user_language = On
   determine_user_domain = Off
-  welcome_page = Off
-  hide_submit_button = On
 
   [plugins]
   enable = Off
@@ -83,12 +74,6 @@ in ''
   hide_passwords = On
   filename = "log-{date:Y-m-d}.txt"
 
-  [social]
-  google_enable = Off
-  fb_enable = Off
-  twitter_enable = Off
-  dropbox_enable = Off
-
   [cache]
   enable = On
   index = "v1"
@@ -99,19 +84,6 @@ in ''
   server_uids = On
 
   [labs]
-  allow_mobile_version = ${if config.enable-mobile then "On" else "Off"}
-  check_new_password_strength = On
-  allow_gravatar = On
-  allow_prefetch = On
-  allow_smart_html_links = On
-  cache_system_data = On
-  date_from_headers = On
-  autocreate_system_folders = On
-  allow_ctrl_enter_on_compose = On
-  favicon_status = On
   use_local_proxy_for_external_images = On
-  detect_image_exif_orientation = On
-
-  [version]
-  current = "${version}"
+  image_exif_auto_rotate = On
 ''

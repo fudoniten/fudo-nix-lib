@@ -41,20 +41,20 @@ let
     fastcgi_param  REDIRECT_STATUS    200;
   '';
 
+  # SnappyMail (the maintained fork of RainLoop, which nixpkgs dropped in
+  # 26.11). The package takes its data directory as an argument and bakes it
+  # into include.php, so each site gets its own build pointing at its own
+  # state. SnappyMail keeps RainLoop's data layout (_data_/_default_/...),
+  # reads RainLoop's .ini domain files, and picks up existing per-user
+  # settings and contacts from the same directory.
   site-packages = mapAttrs (site: site-cfg:
-    pkgs.rainloop-community.overrideAttrs (oldAttrs: {
-      # Not sure how to correctly specify this arg...
-      #dataPath = "${base-data-path}/${site}";
+    pkgs.snappymail.override { dataPath = "${base-data-path}/${site}"; })
+    cfg.sites;
 
-      # Overwriting, to correctly create data dir
-      installPhase = ''
-        mkdir $out
-        cp -r rainloop/* $out
-        rm -rf $out/data
-        ln -s ${base-data-path}/${site} $out/data
-        ln -s ${site-cfg.favicon} $out/favicon.ico
-      '';
-    })) cfg.sites;
+  # PHP caps SnappyMail's attachment limit (it takes the smaller of the two),
+  # so raise PHP's upload limits to the largest limit any site asks for.
+  max-upload-size =
+    foldr max 1 (mapAttrsToList (_: site-cfg: site-cfg.max-upload-size) cfg.sites);
 
   siteOpts = { name, ... }:
     with types; {
@@ -124,12 +124,6 @@ let
           default = true;
         };
 
-        enable-mobile = mkOption {
-          type = bool;
-          description = "Whether to enable a mobile site view.";
-          default = true;
-        };
-
         database = mkOption {
           type = nullOr (submodule databaseOpts);
           description = "Database configuration for storing contact data.";
@@ -175,7 +169,7 @@ let
           type = str;
           description =
             "Name of the database containing contact info. <user> must have access.";
-          default = "rainloop_webmail";
+          default = "snappymail_webmail";
         };
 
         user = mkOption {
@@ -197,7 +191,7 @@ let
 
 in {
   options.fudo.webmail = with types; {
-    enable = mkEnableOption "Enable a RainLoop webmail server.";
+    enable = mkEnableOption "Enable a SnappyMail webmail server.";
 
     sites = mkOption {
       type = attrsOf (submodule siteOpts);
@@ -262,6 +256,8 @@ in {
 
           phpOptions = ''
             memory_limit = 500M
+            upload_max_filesize = ${toString max-upload-size}M
+            post_max_size = ${toString (max-upload-size + 10)}M
           '';
 
           # Not working....see chmod below
@@ -282,23 +278,32 @@ in {
           locations = {
             "/" = { index = "index.php"; };
 
-            "/data" = {
+            "= /favicon.ico".alias = site-cfg.favicon;
+
+            # The data directory lives outside the web root, but SnappyMail's
+            # PHP libraries are inside it and must never be requested
+            # directly. Regex locations match in order, so these come before
+            # the PHP handler.
+            "~ ^/snappymail/v/[^/]+/app/" = {
+              priority = 900;
+              extraConfig = "deny all;";
+            };
+            "~ /\\.ht" = {
+              priority = 900;
+              extraConfig = "deny all;";
+            };
+
+            "~ \\.php$" = {
+              priority = 1100;
               extraConfig = ''
-                deny all;
-                return 403;
+                expires -1;
+
+                include ${fastcgi-conf};
+                fastcgi_index index.php;
+                fastcgi_pass unix:${config.services.phpfpm.pools.webmail.socket};
               '';
             };
           };
-
-          extraConfig = ''
-            location ~ \.php$ {
-              expires -1;
-
-              include ${fastcgi-conf};
-              fastcgi_index index.php;
-              fastcgi_pass unix:${config.services.phpfpm.pools.webmail.socket};
-            }
-          '';
         }) cfg.sites;
       };
     };
@@ -306,9 +311,8 @@ in {
     fudo.secrets.host-secrets.${hostname} = concatMapAttrs (site: site-cfg:
       let
 
-        site-config-file = builtins.toFile "${site}-rainloop.cfg"
-          (import ./include/rainloop.nix lib site site-cfg
-            site-packages.${site}.version);
+        site-config-file = builtins.toFile "${site}-snappymail.cfg"
+          (import ./include/snappymail.nix lib site site-cfg);
 
         domain-config-file = builtins.toFile "${site}-domain.cfg" ''
           imap_host = "${site-cfg.mail-server}"
@@ -331,13 +335,13 @@ in {
       in {
         "${site}-site-config" = {
           source-file = site-config-file;
-          target-file = "/run/webmail/rainloop/site-${site}-rainloop.cfg";
+          target-file = "/run/webmail/snappymail/site-${site}-snappymail.cfg";
           user = cfg.user;
         };
 
         "${site}-domain-config" = {
           source-file = domain-config-file;
-          target-file = "/run/webmail/rainloop/domain-${site}-rainloop.cfg";
+          target-file = "/run/webmail/snappymail/domain-${site}-snappymail.cfg";
           user = cfg.user;
         };
       }) cfg.sites;

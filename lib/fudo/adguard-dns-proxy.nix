@@ -24,8 +24,8 @@ let
   # plaintext off the process table, which `-b "$(cat ...)"` would not.
   #
   # AdGuardHome rejects the `$2y$` prefix htpasswd emits, hence the rewrite to
-  # `$2a$` -- the same substitution lib/lib/passwd.nix makes, and it needs its
-  # closing delimiter or sed dies with "unterminated `s' command".
+  # `$2a$`. The substitution needs its closing delimiter or sed dies with
+  # "unterminated `s' command".
   bcrypt-stdin-cmd = ''
     ${pkgs.apacheHttpd}/bin/htpasswd -niBC 10 "" |
       tr -d ':\n' |

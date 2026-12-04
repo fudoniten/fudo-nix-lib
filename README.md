@@ -263,9 +263,9 @@ Pure functions with no NixOS module dependencies. **Excellent extraction candida
 ### `lib/ip.nix` - IP Address Utilities
 **Functions**:
 - `networkMinIp`, `networkMaxIp`: CIDR range boundaries
-- `networkBase`: Extract network base from CIDR
+- `getNetworkBase`, `getNetworkMask`: Split a CIDR
+- `ipv4OnNetwork`: Membership test
 - `maskFromV32Network`: Get subnet mask from CIDR
-- `reverseIpv4`: Reverse IP for PTR records
 - `ipv4ToInt`, `intToIpv4`: Conversions
 
 **Extraction priority**: HIGH - Pure utilities, widely useful.
@@ -278,16 +278,9 @@ Pure functions with no NixOS module dependencies. **Excellent extraction candida
 
 ### `lib/passwd.nix` - Password Utilities
 **Functions**:
-- `stablerandom-passwd-file`: Generate stable passwords from seed
-- `hash-password`: bcrypt hashing
+- `stablerandom-passwd-file`: Generate stable passwords from the build seed
 
-**Extraction priority**: HIGH - Security utilities.
-
-### `lib/filesystem.nix` - Filesystem Utilities
-**Functions**:
-- File operation helpers
-
-**Extraction priority**: LOW - Check if duplicates nixpkgs.lib.
+**Extraction priority**: NONE - Goes away with the Aegis migration.
 
 ---
 

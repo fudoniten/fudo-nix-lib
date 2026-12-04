@@ -76,7 +76,7 @@ lib/
 │   ├── prometheus.nix webmail.nix minecraft-server.nix …   # services
 │   └── …
 └── lib/           # PURE utility functions (no module deps)
-    └── ip.nix network.nix passwd.nix filesystem.nix
+    └── ip.nix network.nix passwd.nix
 ```
 
 ## The core model lives elsewhere

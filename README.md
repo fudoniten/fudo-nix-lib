@@ -25,7 +25,7 @@ Personal NixOS module and utility library for managing infrastructure across dom
 lib/
 ├── fudo/              # Infrastructure modules (fudo.* namespace)
 │   ├── auth/          # Authentication (Kerberos client + KDC)
-│   ├── include/       # Included configuration fragments (e.g. rainloop)
+│   ├── include/       # Included configuration fragments (e.g. snappymail)
 │   └── *.nix          # Service/infra modules (prometheus, webmail, minecraft, …)
 ├── lib/               # Utility libraries (pure functions)
 └── default.nix        # Module aggregator
@@ -124,8 +124,9 @@ Encrypt secrets for specific hosts using age and their public keys.
 
 ### Service Modules
 
-#### `webmail.nix` - Rainloop Webmail
-PHP-based webmail interface using Rainloop Community.
+#### `webmail.nix` - SnappyMail Webmail
+PHP-based webmail interface using SnappyMail (the maintained fork of RainLoop,
+which nixpkgs removed in 26.11).
 
 **Options**: `fudo.webmail.*`
 - `sites.<hostname>`: Per-site configuration

@@ -542,6 +542,30 @@ in {
       default = "minecraft";
     };
 
+    uid = mkOption {
+      type = nullOr int;
+      description = ''
+        Static uid for the server user, or null to let NixOS allocate one.
+
+        Pin it on any host whose root (and so /var/lib/nixos/uid-map) is
+        tmpfs. There NixOS forgets its allocations every boot and hands out
+        system uids afresh, counting down from 999 in name order, so adding
+        another dynamically allocated user can shift this one and leave the
+        persistent state directory owned by somebody else. NixOS's own
+        reservation for Minecraft (ids.nix, now unused upstream) is 114.
+      '';
+      default = null;
+      example = 114;
+    };
+
+    gid = mkOption {
+      type = nullOr int;
+      description =
+        "Static gid for the server group, or null to let NixOS allocate one. See `uid`.";
+      default = null;
+      example = 114;
+    };
+
     secret-units = mkOption {
       type = listOf str;
       description = ''
@@ -648,8 +672,12 @@ in {
         home = cfg.state-directory;
         group = cfg.group;
         createHome = true;
+        uid = cfg.uid;
       };
-      groups."${cfg.group}" = { members = [ cfg.user ]; };
+      groups."${cfg.group}" = {
+        members = [ cfg.user ];
+        gid = cfg.gid;
+      };
     };
 
     # Game port: TCP, open to everyone.
@@ -707,6 +735,30 @@ in {
               ${onDemandStamp}
             '';
 
+          # Runs as root ("+" prefix), before the unprivileged pre-start. If
+          # anything under the server's state directory isn't owned by the
+          # server user (its uid moved, or a root-run tool left files behind),
+          # hand the whole tree back instead of letting the server die on a
+          # permission error. A correctly owned tree costs one stat walk.
+          fixOwnershipScript =
+            pkgs.writeShellScript "mc-fix-ownership-${safeName}.sh" ''
+              export PATH=${makeBinPath [ pkgs.coreutils pkgs.findutils ]}
+              want="$(id -u ${cfg.user}):$(id -g ${cfg.user})"
+              for dir in ${cfg.state-directory} ${stateDir}; do
+                [ -d "$dir" ] || install -d -m 0700 -o ${cfg.user} -g ${cfg.group} "$dir"
+              done
+              have=$(stat -c %u:%g ${cfg.state-directory})
+              if [ "$have" != "$want" ]; then
+                echo "${name}: ${cfg.state-directory} is owned by $have, not ${cfg.user} ($want); fixing" >&2
+                chown ${cfg.user}:${cfg.group} ${cfg.state-directory}
+              fi
+              stray=$(find ${stateDir} \( ! -user ${cfg.user} -o ! -group ${cfg.group} \) -print -quit)
+              if [ -n "$stray" ]; then
+                echo "${name}: $stray (and maybe more) is owned by $(stat -c %u:%g "$stray"), not ${cfg.user} ($want); chowning ${stateDir}" >&2
+                chown -R ${cfg.user}:${cfg.group} ${stateDir}
+              fi
+            '';
+
           profileStartScript =
             pkgs.writeShellScript "mc-start-${safeName}.sh" ''
               exec "$(cat ${runDir}/runtime)/start"
@@ -746,13 +798,14 @@ in {
             RestrictNamespaces = true;
             ReadWritePaths = [ cfg.state-directory ];
           } // (if cfg.profile.enable then {
-            ExecStartPre = "${profilePreStartScript}";
+            ExecStartPre =
+              [ "+${fixOwnershipScript}" "${profilePreStartScript}" ];
             ExecStart = "${profileStartScript}";
             # ExecStartPost waits up to five minutes for RCON, and a deploy
             # restart waits on the whole start.
             TimeoutStartSec = 600;
           } else {
-            ExecStartPre = "${preStartScript}";
+            ExecStartPre = [ "+${fixOwnershipScript}" "${preStartScript}" ];
             ExecStart = "${genStartScript name serverConf}";
           });
         };

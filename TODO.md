@@ -34,19 +34,11 @@ forge covers every host.
 | `pkgs.lib.ip.networkMaxButOneIp`, `reverseIpv4` | No callers (`reverseIpv4` wasn't even exported). |
 | `pkgs.lib.passwd.hash-ldap-passwd`, `bcrypt-passwd`, `random-passwd-file` | No callers. The two hashers also read the plaintext password into a derivation's build script, so it landed in the store. |
 | `fudo.domains.<d>.postgresql-server`, `chat-server`, `wireguard.*` | Never read. `postgresql-server` was dropped from fudo-entities in #34; `wireguard` went with `vpn.nix`. |
+| `fudo.domains.<d>.metrics.grafana-host` | Never read since Grafana moved to Kubernetes. Dropped with the schema in fudo-entities #54. |
+| `fudo.ssh.whitelistIPs` | Never set. `ssh.nix` itself stays: it sets fail2ban's ignore list and `programs.ssh.knownHosts` on every host. |
 
 Earlier removals (mail stack, `vpn.nix`, `hosts/local-network.nix`,
 `common.nix`) are in git history.
-
-## Dead, but not a straight delete
-
-- **`domains.<d>.metrics.grafana-host`**: nothing reads it since Grafana moved
-  to Kubernetes, but it has no default and fudo-entities sets it for
-  `sea.fudo.org` and `fudo.org`. Give it a default (or drop it from
-  fudo-entities first), then remove it.
-- **`ssh.nix`**: `fudo.ssh.whitelistIPs` is never set, but the module sets
-  fail2ban's ignore list and `programs.ssh.knownHosts` on every host, so it is
-  live. Only the option is dead.
 
 ## Still live
 
@@ -64,6 +56,7 @@ Earlier removals (mail stack, `vpn.nix`, `hosts/local-network.nix`,
 | `slynk.nix` | atom, system7 | fudo-nix-home (it's a dev tool) or nixos-config. |
 | `wireless-networks.nix` | `profiles/laptop.nix`, `system/wireless-networks.nix` | nixos-config. |
 | `deploy.nix` | Every host: root's `authorized_keys` from each site's `deploy-pubkeys` (forge deploys) | nixos-config `profiles/host/deploy-user.nix`. |
+| `ssh.nix` | Every host: fail2ban ignore list and retry limit, `programs.ssh.knownHosts` from `fudo.hosts` | nixos-config `profiles/host/`, beside `known-hosts.nix`, which already overrides its known-hosts set where enabled. |
 | `host-filesystems.nix` | lambda, nostromo (`encrypted-filesystems`) | nixos-config. |
 
 ## Utility functions (`pkgs.lib.*`)

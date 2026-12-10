@@ -230,10 +230,9 @@ Inject deployment SSH keys into root account.
 
 #### `ssh.nix` - SSH / fail2ban Integration
 Populates `programs.ssh.knownHosts` from the `fudo.hosts` inventory and wires
-fail2ban (IP whitelisting via `fudo.ssh.whitelistIPs`, stricter retry limits on
-hardened hosts).
+fail2ban (local networks exempt, stricter retry limits on hardened hosts).
 
-**Options**: `fudo.ssh.whitelistIPs`
+**Options**: none.
 
 **Use case**: Fleet-wide known-hosts and brute-force protection driven by the
 host inventory.
